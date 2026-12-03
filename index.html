@@ -13,7 +13,7 @@
     background: #04070f; overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
-  canvas { position: fixed; inset: 0; display: block; touch-action: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
   .top-badge {
     position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
@@ -241,8 +241,15 @@
   /* ---------------- resize ---------------- */
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
+
+    // Measure the canvas' own laid-out CSS box (width/height:100%) instead of
+    // window.innerWidth/Height. The bitmap is DPR-sized, so relying on wall
+    // dimensions or leaving CSS width auto made the element render at
+    // bitmap size and pushed the tree outside the viewport.
+    const rect = cv.getBoundingClientRect();
+    W = Math.max(1, Math.round(rect.width || document.documentElement.clientWidth || window.innerWidth));
+    H = Math.max(1, Math.round(rect.height || document.documentElement.clientHeight || window.innerHeight));
+
     cv.width = Math.round(W * DPR);
     cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -302,6 +309,9 @@
 
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', () => setTimeout(resize, 220));
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => resize()).observe(cv);
+  }
 
   /* ---------------- drawing helpers ---------------- */
   function drawSprite(sprite, x, y, size, alpha) {
